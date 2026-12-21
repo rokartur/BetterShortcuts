@@ -272,15 +272,7 @@ public enum BetterShortcuts {
 		legacyKeyDownHandlers[name] = nil
 		legacyKeyUpHandlers[name] = nil
 
-		// Make sure not to unregister stream handlers.
-		guard
-			let shortcut = getShortcut(for: name),
-			!shortcutsForStreamHandlers.contains(shortcut)
-		else {
-			return
-		}
-
-		unregister(shortcut)
+		unregisterShortcutIfNeeded(for: name)
 	}
 
 	/**
@@ -645,7 +637,7 @@ public enum BetterShortcuts {
 
 		defaults.set(false, forKey: userDefaultsKey(for: name))
 		defaults.removeObject(forKey: legacyUserDefaultsKey(for: name))
-		unregister(shortcut)
+		unregisterIfNeeded(shortcut)
 		userDefaultsDidChange(name: name)
 	}
 
@@ -656,7 +648,7 @@ public enum BetterShortcuts {
 
 		defaults.removeObject(forKey: userDefaultsKey(for: name))
 		defaults.removeObject(forKey: legacyUserDefaultsKey(for: name))
-		unregister(shortcut)
+		unregisterIfNeeded(shortcut)
 		userDefaultsDidChange(name: name)
 	}
 
@@ -738,7 +730,13 @@ extension BetterShortcuts {
 			continuation.onTermination = { _ in
 				DispatchQueue.main.async {
 					streamKeyDownHandlers[name]?[id] = nil
+					if streamKeyDownHandlers[name]?.isEmpty == true {
+						streamKeyDownHandlers[name] = nil
+					}
 					streamKeyUpHandlers[name]?[id] = nil
+					if streamKeyUpHandlers[name]?.isEmpty == true {
+						streamKeyUpHandlers[name] = nil
+					}
 
 					unregisterShortcutIfNeeded(for: name)
 				}
